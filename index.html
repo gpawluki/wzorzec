@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wzorzec — Wzory szydełkowe ze zdjęć</title>
+  <meta name="description" content="Convert photos, portraits, and logos into clean tapestry crochet patterns. Works offline in your browser — Polish & English.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toastStack" class="toast-stack no-print" aria-live="polite"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="6" height="6"/>
+            <rect x="9" y="3" width="6" height="6"/>
+            <rect x="15" y="3" width="6" height="6"/>
+            <rect x="3" y="9" width="6" height="6"/>
+            <rect x="9" y="9" width="6" height="6" fill="currentColor"/>
+            <rect x="15" y="9" width="6" height="6"/>
+            <rect x="3" y="15" width="6" height="6"/>
+            <rect x="9" y="15" width="6" height="6"/>
+            <rect x="15" y="15" width="6" height="6" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Wzorzec</span>
+          <span class="brand-sub" data-i18n="tagline">Wzory szydełkowe ze zdjęć</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="btnLangPL" class="lang-btn active">PL</button>
+          <button type="button" id="btnLangEN" class="lang-btn">EN</button>
+        </div>
+        <button type="button" id="btnLoadProject" class="btn btn-ghost" data-i18n="openJson">Otwórz</button>
+        <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
+        <button type="button" id="btnSaveProject" class="btn btn-ghost" data-i18n="saveJson">Zapisz</button>
+        <button type="button" id="btnPrint" class="btn btn-ghost" data-i18n="print">Drukuj</button>
+        <button type="button" id="btnExportPng" class="btn btn-primary" data-i18n="exportPng">Eksport PNG</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-only header -->
+  <div class="print-header print-only">
+    <h1 id="printTitle">Wzorzec</h1>
+    <p id="printMeta"></p>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Inspector Panel -->
+    <aside class="sidebar sidebar-left no-print">
+      <!-- 1. Source Image -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" data-i18n="secSource">Zdjęcie</h2>
+          <span id="sourceDimsBadge" class="meta-tag">—</span>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <div id="dropZone" class="dropzone">
+          <div class="preview-frame">
+            <canvas id="sourcePreview" width="220" height="180"></canvas>
+            <div id="cropOverlay" class="crop-hint hidden"></div>
+          </div>
+          <div class="drop-actions">
+            <label for="fileInput" class="btn btn-primary btn-block" data-i18n="choosePhoto">Wybierz zdjęcie…</label>
+            <div class="drop-hint" data-i18n="dropHint">Lub przeciągnij / wklej (Ctrl+V)</div>
+          </div>
+        </div>
+
+        <div id="sourceTools" class="tool-row">
+          <button type="button" id="btnOpenCrop" class="btn btn-sm btn-ghost" data-i18n="cropBtn">Kadruj</button>
+          <button type="button" id="btnToggleAutoTrim" class="btn btn-sm btn-ghost active" data-i18n="autoTrimBtn">Auto-przytnij tło</button>
+          <button type="button" id="btnBgWand" class="btn btn-sm btn-ghost" data-i18n="bgWandBtn">Gumka tła</button>
+        </div>
+        <div id="bgWandHint" class="note-box note-exp hidden">
+          <span class="exp-badge" data-i18n="expBadge">Eksperymentalne</span>
+          <span data-i18n="bgWandHint">Kliknij tło na podglądzie powyżej, aby je usunąć. Działa najlepiej na jednolitym tle.</span>
+          <button type="button" id="btnResetBgMask" class="btn-link" data-i18n="resetMask">Resetuj maskę</button>
+        </div>
+        <div id="autoBgStatus" class="status-line hidden"></div>
+
+        <!-- Built-in minimal examples -->
+        <div class="samples-wrap">
+          <span class="micro-label" data-i18n="samplesLabel">Przykłady testowe</span>
+          <div class="sample-chips">
+            <button type="button" class="chip" data-sample="crest" data-i18n="sampleCrest">Herb</button>
+            <button type="button" class="chip" data-sample="cat" data-i18n="sampleCat">Kot (portret)</button>
+            <button type="button" class="chip" data-sample="botanical" data-i18n="sampleLeaf">Liść</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Processing Mode -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" data-i18n="secMode">Tryb konwersji</h2>
+        </div>
+
+        <div class="mode-list" role="radiogroup">
+          <button type="button" class="mode-card active" data-mode="tonal">
+            <div class="mode-card-top">
+              <span class="mode-name" data-i18n="modeTonal">Portret (tonalny)</span>
+              <span class="rec-badge" data-i18n="recBadge">Polecane</span>
+            </div>
+            <span class="mode-desc" data-i18n="modeTonalDesc">3–6 odcieni + tło. Najczystszy efekt dla twarzy i zwierząt.</span>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="color">
+            <div class="mode-card-top">
+              <span class="mode-name" data-i18n="modeColor">Zdjęcie (kolor)</span>
+            </div>
+            <span class="mode-desc" data-i18n="modeColorDesc">Pełny kolor CIELAB z ochroną oczu i detali.</span>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="graphic">
+            <div class="mode-card-top">
+              <span class="mode-name" data-i18n="modeGraphic">Logo / grafika</span>
+            </div>
+            <span class="mode-desc" data-i18n="modeGraphicDesc">Ostre kontury bez rozmycia dla herbów, napisów i ikon.</span>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="stencil">
+            <div class="mode-card-top">
+              <span class="mode-name" data-i18n="modeStencil">2 kolory (szablon)</span>
+              <span class="exp-badge" data-i18n="expBadge">Eksperymentalne</span>
+            </div>
+            <span class="mode-desc" data-i18n="modeStencilDesc">Adaptacyjny próg lokalny. Trudne na zajętym tle i miękkich zdjęciach.</span>
+          </button>
+        </div>
+
+        <!-- Busy photo warning banner (shown dynamically when no cutout detected) -->
+        <div id="busyBgWarn" class="note-box note-exp hidden">
+          <span class="exp-badge" data-i18n="expBadge">Eksperymentalne</span>
+          <span data-i18n="busyBgWarnText">Wykryto złożone tło. Dla lepszego portretu wykadruj blisko twarzy lub użyj zdjęcia bez tła.</span>
+        </div>
+
+        <!-- Tonal-specific controls -->
+        <div id="tonalControls" class="sub-panel">
+          <div class="field-row">
+            <label for="tonePreset" data-i18n="tonePaletteLabel">Paleta tonów</label>
+            <select id="tonePreset" class="select-sm">
+              <option value="warm" data-i18n="presetWarm">Ciepła sepia</option>
+              <option value="mono" data-i18n="presetMono">Czerń i biel</option>
+              <option value="slate" data-i18n="presetSlate">Chłodny grafit</option>
+              <option value="terracotta" data-i18n="presetClay">Glina i krem</option>
+            </select>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="tonalCount" data-i18n="tonalShadesLabel">Liczba odcieni obiektu</label>
+              <span id="tonalCountVal" class="mono-val">4</span>
+            </div>
+            <input type="range" id="tonalCount" min="3" max="6" value="4">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="detailBoost" data-i18n="detailBoostLabel">Wyrazistość detali (oczy, kontur)</label>
+              <span id="detailBoostVal" class="mono-val">60%</span>
+            </div>
+            <input type="range" id="detailBoost" min="0" max="100" step="5" value="60">
+          </div>
+          <label class="check-field">
+            <input type="checkbox" id="toggleKeepBgColor" checked>
+            <span data-i18n="separateBgLabel">Oddzielny kolor włóczki na tło</span>
+          </label>
+        </div>
+
+        <!-- Color-specific controls -->
+        <div id="colorControls" class="sub-panel hidden">
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="colorsSlider" data-i18n="colorsLabel">Liczba kolorów włóczki</label>
+              <span id="colorsVal" class="mono-val">6</span>
+            </div>
+            <input type="range" id="colorsSlider" min="2" max="16" value="6">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="photoDetailBoost" data-i18n="detailBoostLabel">Wyrazistość detali (oczy, kontur)</label>
+              <span id="photoDetailBoostVal" class="mono-val">50%</span>
+            </div>
+            <input type="range" id="photoDetailBoost" min="0" max="100" step="5" value="50">
+          </div>
+          <label class="check-field">
+            <input type="checkbox" id="toggleColorSepBg" checked>
+            <span data-i18n="separateBgLabel">Oddzielny kolor włóczki na tło</span>
+          </label>
+          <label class="check-field">
+            <input type="checkbox" id="toggleDither">
+            <span><span data-i18n="ditherLabel">Dithering Floyd-Steinberg</span> <em class="exp-inline" data-i18n="expInline">(eksp.)</em></span>
+          </label>
+        </div>
+
+        <!-- Graphic-specific controls -->
+        <div id="graphicControls" class="sub-panel hidden">
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="graphicColorsSlider" data-i18n="colorsLabel">Liczba kolorów włóczki</label>
+              <span id="graphicColorsVal" class="mono-val">4</span>
+            </div>
+            <input type="range" id="graphicColorsSlider" min="2" max="12" value="4">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="outlineWeight" data-i18n="outlineWeightLabel">Ochrona cienkich linii</label>
+              <span id="outlineWeightVal" class="mono-val">36%</span>
+            </div>
+            <input type="range" id="outlineWeight" min="20" max="70" step="2" value="36">
+          </div>
+        </div>
+
+        <!-- Stencil-specific (Experimental) controls -->
+        <div id="stencilControls" class="sub-panel hidden">
+          <div class="exp-note-small" data-i18n="stencilWarning">
+            Wzory 2-kolorowe najlepiej sprawdzają się na czystych portretach bez tła (szer. 80+ oczek). Przy zdjęciach z tłem użyj trybu Portret (tonalny).
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="stencilAdaptive" data-i18n="adaptiveMixLabel">Adaptacja lokalna</label>
+              <span id="stencilAdaptiveVal" class="mono-val">65%</span>
+            </div>
+            <input type="range" id="stencilAdaptive" min="0" max="100" step="5" value="65">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="stencilBias" data-i18n="thresholdLabel">Jasność / próg</label>
+              <span id="stencilBiasVal" class="mono-val">0</span>
+            </div>
+            <input type="range" id="stencilBias" min="-60" max="60" step="2" value="0">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="stencilEdge" data-i18n="edgeBoostLabel">Wzmocnienie rysów (DoG)</label>
+              <span id="stencilEdgeVal" class="mono-val">40%</span>
+            </div>
+            <input type="range" id="stencilEdge" min="0" max="100" step="5" value="40">
+          </div>
+          <label class="check-field">
+            <input type="checkbox" id="toggleInvert">
+            <span data-i18n="invertLabel">Odwróć kolory</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. Grid, Stitch & Gauge -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" data-i18n="secGrid">Siatka i wymiary</h2>
+        </div>
+
+        <div class="field-row">
+          <label for="stitchMode" data-i18n="stitchLabel">Ścieg</label>
+          <select id="stitchMode" class="select-sm">
+            <option value="SC" data-i18n="optSC">Półsłupek (SC 1:1)</option>
+            <option value="HDC" data-i18n="optHDC">Półsł. nawijany (HDC 1:1.3)</option>
+            <option value="DC" data-i18n="optDC">Słupek (DC 1:1.6)</option>
+            <option value="C2C" data-i18n="optC2C">C2C (po skosie)</option>
+          </select>
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="widthSlider" data-i18n="colsLabel">Szerokość (oczka)</label>
+            <span id="widthVal" class="mono-val">72</span>
+          </div>
+          <input type="range" id="widthSlider" min="20" max="140" value="72">
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="heightSlider" data-i18n="rowsLabel">Wysokość (rzędy)</label>
+            <div class="inline-end">
+              <button type="button" id="btnLockAspect" class="chip-sm active" data-i18n="autoProp">Auto</button>
+              <span id="heightVal" class="mono-val">72</span>
+            </div>
+          </div>
+          <input type="range" id="heightSlider" min="15" max="180" value="72" disabled>
+        </div>
+
+        <div class="check-group">
+          <label class="check-field">
+            <input type="checkbox" id="toggleDespeckle" checked>
+            <span data-i18n="despeckleLabel">Usuń pojedyncze piksele (confetti)</span>
+          </label>
+          <label class="check-field">
+            <input type="checkbox" id="toggleShowGrid" checked>
+            <span data-i18n="showGridLabel">Pokaż linie siatki</span>
+          </label>
+          <label class="check-field">
+            <input type="checkbox" id="toggleShowLabels">
+            <span data-i18n="showLabelsLabel">Pokaż litery na oczkach (A, B…)</span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field-row">
+          <label for="hookSelect" data-i18n="hookLabel">Szydełko</label>
+          <select id="hookSelect" class="select-sm"></select>
+        </div>
+        <label class="check-field">
+          <input type="checkbox" id="toggleCustomGauge">
+          <span data-i18n="customGaugeLabel">Własna próbka 10×10 cm</span>
+        </label>
+        <div id="customGaugeInputs" class="two-col hidden">
+          <div>
+            <label class="micro-label" for="inputGaugeSts" data-i18n="gaugeSts">Oczka / 10 cm</label>
+            <input type="number" id="inputGaugeSts" class="input-sm" min="2" max="60" step="0.5" value="18">
+          </div>
+          <div>
+            <label class="micro-label" for="inputGaugeRows" data-i18n="gaugeRows">Rzędy / 10 cm</label>
+            <input type="number" id="inputGaugeRows" class="input-sm" min="2" max="60" step="0.5" value="20">
+          </div>
+        </div>
+
+        <div class="dims-readout">
+          <div class="dims-main" id="dimCm">~40.0 × 36.0 cm</div>
+          <div class="dims-sub" id="dimMeta">4.0 mm · ~18×20 / 10cm</div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Workspace -->
+    <section class="center-stage">
+      <!-- Stage Toolbar -->
+      <div class="stage-bar no-print">
+        <div class="seg-group">
+          <button type="button" id="tabPreview" class="seg-btn" data-i18n="tabPreview">Podgląd</button>
+          <button type="button" id="tabChart" class="seg-btn active" data-i18n="tabChart">Schemat</button>
+          <button type="button" id="tabWritten" class="seg-btn" data-i18n="tabWritten">Opis</button>
+        </div>
+
+        <div id="chartTools" class="stage-tools">
+          <div class="seg-group" id="interactGroup">
+            <button type="button" id="toolInspect" class="seg-btn active" data-i18n="toolInspect">Widok</button>
+            <button type="button" id="toolCheck" class="seg-btn" data-i18n="toolCheck">Odznaczaj</button>
+            <button type="button" id="toolPaint" class="seg-btn" data-i18n="toolPaint">Maluj</button>
+          </div>
+          <button type="button" id="btnUndo" class="btn btn-sm btn-ghost hidden" data-i18n="undoBtn">Cofnij</button>
+          <div class="zoom-group">
+            <button type="button" id="btnZoomOut" class="btn btn-sm btn-ghost" aria-label="Zoom out">−</button>
+            <span id="zoomLabel" class="mono-val">100%</span>
+            <button type="button" id="btnZoomIn" class="btn btn-sm btn-ghost" aria-label="Zoom in">+</button>
+            <button type="button" id="btnZoomFit" class="btn btn-sm btn-ghost" data-i18n="zoomFit">Dopasuj</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress / Row Tracker strip -->
+      <div id="trackerStrip" class="tracker-strip no-print">
+        <div class="tracker-left">
+          <label class="check-field check-tight">
+            <input type="checkbox" id="toggleTracker">
+            <span data-i18n="trackerLabel">Śledzenie rzędu</span>
+          </label>
+          <span id="trackerInfo" class="meta-tag">—</span>
+          <div id="trackerBtns" class="tracker-btns hidden">
+            <button type="button" id="btnPrevRow" class="btn btn-sm btn-ghost">↓</button>
+            <button type="button" id="btnNextRow" class="btn btn-sm btn-primary">↑</button>
+            <button type="button" id="btnMarkRow" class="btn btn-sm btn-ghost" data-i18n="markRow">Zaznacz rząd</button>
+          </div>
+        </div>
+
+        <div class="tracker-right">
+          <span id="hoverInfo" class="hover-info mono-val" data-i18n="hoverPrompt">Najedź na schemat</span>
+          <span id="progressText" class="meta-tag">0%</span>
+          <button type="button" id="btnResetProgress" class="btn-link" data-i18n="resetProgress">Wyczyść</button>
+        </div>
+      </div>
+
+      <!-- Canvas Area -->
+      <div id="panelCanvas" class="canvas-panel">
+        <div id="chartScroll" class="chart-scroll">
+          <canvas id="crochetCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Written Pattern Area -->
+      <div id="panelWritten" class="written-panel hidden">
+        <div class="written-head">
+          <div>
+            <h3 data-i18n="writtenTitle">Instrukcja rząd po rzędzie</h3>
+            <p id="writtenSub" class="written-sub"></p>
+          </div>
+          <div class="written-actions no-print">
+            <button type="button" id="btnCopyWritten" class="btn btn-sm btn-ghost" data-i18n="copyBtn">Kopiuj</button>
+            <button type="button" id="btnDownloadTxt" class="btn btn-sm btn-primary" data-i18n="downloadTxt">Pobierz .TXT</button>
+          </div>
+        </div>
+        <pre id="writtenOutput" class="written-output"></pre>
+      </div>
+    </section>
+
+    <!-- Right Palette Panel -->
+    <aside class="sidebar sidebar-right">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" data-i18n="secPalette">Włóczki</h2>
+          <span id="totalStsBadge" class="meta-tag">0</span>
+        </div>
+        <p class="panel-hint no-print" data-i18n="paletteHint">Kliknij wiersz, aby wybrać kolor do malowania. Kliknij kwadrat, by zmienić odcień.</p>
+        <div id="paletteList" class="palette-list"></div>
+        <div id="progressBarWrap" class="progress-wrap no-print">
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Crop Modal -->
+  <div id="cropModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 data-i18n="cropModalTitle">Kadrowanie zdjęcia</h3>
+        <button type="button" id="btnCloseCrop" class="btn btn-sm btn-ghost">×</button>
+      </div>
+      <p class="modal-desc" data-i18n="cropModalDesc">Przeciągnij po zdjęciu, aby wyciąć kadr (np. blisko twarzy psa lub człowieka).</p>
+      <div class="crop-stage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnCropReset" class="btn btn-ghost" data-i18n="cropReset">Całe zdjęcie</button>
+        <div class="modal-foot-right">
+          <button type="button" id="btnCropCancel" class="btn btn-ghost" data-i18n="cancel">Anuluj</button>
+          <button type="button" id="btnCropApply" class="btn btn-primary" data-i18n="applyCrop">Zastosuj kadr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="processor.js"></script>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
